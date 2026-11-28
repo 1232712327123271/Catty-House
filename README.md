@@ -44,18 +44,14 @@ node tools/verify_apk.js       # 校验 APK 内容，输出 APK VERIFY: OK
 
 - 项目路径含中文：原生 `aapt2` 只能用相对路径，`build.sh` 已按此写好（先 `cd` 到 `tick/`）。
 - 构建产物都写在 `tick/build/` 与工作区根目录内，不往系统目录写文件。
-## 五、发布到 GitHub
+## 五、已发布
 
-仓库已经在本地初始化好（`main` 分支，首次提交 `21d5c53`，27 个文件 / 272 KB）。`.gitignore` 排除了 `tick/toolchain/`、`tick/cache/`、`tick/build/`、`tick-release.jks` 与 `*.idsig`，所以公开出去不含工具链和签名私钥。
+| 项目 | 地址 |
+| --- | --- |
+| 仓库（public） | https://github.com/1232712327123271/Catty-House |
+| Release v1.0（含 APK） | https://github.com/1232712327123271/Catty-House/releases/tag/v1.0 |
+| 直接下载 | https://github.com/1232712327123271/Catty-House/releases/download/v1.0/Tick-1.0.apk |
 
-1. 打开 <https://github.com/new>，Repository name 填 `tick`，选 **Public**，不要勾 README / .gitignore / license，点 Create repository。
-2. 把下面的 `USER` 换成你的 GitHub 用户名，在 `D:\FoldersForDSH\软件开发` 里执行：
+APK SHA-256：`eaca466ccfb0c6545837a629a9243a81be2ca04337ddeaa14113d0cff295da54`。详细的发布过程、指纹与复核命令见 [PUBLISH.md](PUBLISH.md)。
 
-```bash
-git remote add origin https://github.com/USER/tick.git
-git push -u origin main
-```
-
-3. 右键 `Tick-1.0.apk` → 属性 → 数字签名，确认签名者还是 `CN=Tick`，然后上传到 Release：仓库页右侧 Releases → Create a new release → Tag `v1.0`、Title `Tick 1.0` → 附件拖入 `Tick-1.0.apk` → Publish release。手机直接打开 Release 页就能下载安装。
-
-`tick-release.jks` 不进仓库：`tick/build.sh` 第一次运行会自己生成一个新的签名证书（alias `tick`，口令 `tick123456`）。想让以后的安装包能覆盖安装这次发布的 APK，就把 `tick/tick-release.jks` 留在这台机器上，别删。
+`.gitignore` 排除了 `tick/toolchain/`、`tick/cache/`、`tick/build/`、`tick/tick-release.jks`、`*.idsig` 与发布用的临时凭据，公开仓库不含工具链和签名私钥。`tick-release.jks` 不进仓库，`tick/build.sh` 首次运行会自行生成新的签名证书（alias `tick`，口令 `tick123456`）；想以后的新包能覆盖安装这次发布的 APK，就把这个 jks 留在本机。

@@ -17,3 +17,9 @@
 .DS_Store
 Thumbs.db
 *.log
+# 发布用的临时凭据
+/.gh-token
+/.gh-login.sh
+/.publish.log
+/.gh-askpass.sh
+/CON
