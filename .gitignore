@@ -1,0 +1,19 @@
+# 构建工具链与缓存（约 876 MB，不进仓库）
+/tick/toolchain/
+/tick/cache/
+/tick/build/
+
+# 本机构建产物
+/Tick-1.0.apk.idsig
+/tick/*.idsig
+
+# 签名私钥：build.sh 首次运行会自动生成一个新的
+/tick/tick-release.jks
+
+# DSH 会话记录，与源码无关
+/PROJECT-CARDS.md
+
+# 杂项
+.DS_Store
+Thumbs.db
+*.log
