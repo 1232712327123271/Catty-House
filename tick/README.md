@@ -4,11 +4,11 @@
 
 | 项 | 值 |
 | --- | --- |
-| 安装包 | `../Tick-1.0.apk`（工作区根目录，`com.tick.app`，versionName 1.0） |
+| 安装包 | `Tick-2.0.apk`（`com.tick.app`，versionName 2.0，versionCode 2） |
 | 系统要求 | Android 7.0+（minSdk 24，targetSdk 34，compileSdk 35） |
 | 权限 | 仅 `VIBRATE`；无网络权限 |
 | 数据文件 | `/data/data/com.tick.app/files/tick.json`，卸载即随应用删除 |
-| 体积 | APK 约 49 KB，classes.dex 约 67 KB |
+| 体积 | APK 约 153 KB（含 211 KB 拼音表，压缩后约 90 KB），classes.dex 约 73 KB |
 
 ## 目录
 
@@ -21,7 +21,9 @@
 
 ### 1.1 安装与启动
 
-把 `Tick-1.0.apk` 传到手机，点击安装（需允许「安装未知来源应用」）。首次启动没有管理员，直接进入创建页：填一个名字，点「创建管理员并进入」。名字只是区分身份，不设密码，本机保存。
+把 `Tick-2.0.apk` 传到手机，点击安装（需允许「安装未知来源应用」）。首次启动没有管理员，直接进入创建页：填一个名字，点「创建管理员并进入」。名字只是区分身份，不设密码，本机保存。
+
+从 1.0 覆盖安装：直接安装同一个 `Tick-2.0.apk` 即可，不用先卸载。包名 `com.tick.app` 不变、签名仍是 `tick-release.jks`、versionCode 由 1 升到 2，系统按升级处理，`files/tick.json` 原样保留（管理员、班级、名单、点名记录都在），首次启动会把旧名单补上拼音并另存为 version 2。若系统提示「应用未安装」，说明装的是不同签名的包（例如自己用别的 key 重打过），需要先卸载旧版——那样旧数据会一起删掉。
 
 ### 1.2 管理员
 
@@ -56,15 +58,27 @@
 
 班级页「点名记录」按时间倒序列出该班每次点名：`到 x · 缺 y · 未点 z` 与时间（「刚刚 / N 分钟前 / N 小时前 / N 天前」）。点进单次记录可见顶部三个数字与完整名单逐人状态（到 / 缺 / 未点）、「开始时间 · 顺序点名/随机点名 · 名单 N 人」。同一班级可反复发起点名，历史累积，最多保留 400 条（超出丢弃最旧的）。
 
+### 1.6 姓名拼音
+
+名单里每个姓名后面跟一串小字拼音，如 `陈嘉禾 chén jiā hé`。班级页名单、点名台（顺序与随机两个界面）、单次记录详情三处都显示；拼音与姓名同一行，放不下时姓名截断加省略号，拼音跟着一起收。
+
+拼音来源是应用内置的 `assets/pinyin.txt`（26,713 个汉字，第 1 行是字符、第 2 行是对应的带调音节，共 211 KB，随包打进 APK，运行时不联网、不查表服务）。首次启动读一次并建索引，之后转拼音在内存里完成。
+
+读音按以下规则取：
+
+- 默认取该字的常用读音（多音字表里排在第一位的那条）
+- 姓氏位置优先按姓氏读音：单 shàn、曾 zēng、解 xiè、查 zhā、区 ōu、乐 yuè、朴 piáo、仇 qiú 等
+- 常见复姓按整体切分：万俟 mòqí、尉迟 yùchí、长孙 zhǎngsūn、单于 chányú、澹台 tántái 等
+- 姓名里有非汉字字符（英文名、字母、数字、符号）时整条不加注，只显示原名
+- 名字内部的多音字仍按常用读音标（如「长」「重」「乐」），逐人改读音的功能没有做
+
+拼音落在学生记录的 `py` 字段里，导入时算好并随 `tick.json` 保存，改名单或升级后不重复计算。
+
 ## 二、名单与数据
 
 ### 2.1 导入格式
 
-两种入口，解析规则相同：**粘贴名单**（把文字复制到剪贴板，班级页点「粘贴名单」，或「⋯ → 粘贴导入」）和 **导入文件**（系统文件选择器）。
-
-粘贴的列序固定：**序号 姓名 学号 [信息]**，只按位置取值，不做列推测；首行是表头（序号/姓名/no/name）会跳过。没写序号的行自动补行号，只粘一列则整列当姓名。
-
-导入文件支持 `.xlsx`、`.csv`、`.txt`（`.xlsm` 也按 xlsx 读；`.xls` 会提示先在 Excel 里另存为 `.xlsx` 或 `.csv`）。读取后弹出预览（前 4 行）并选择**覆盖**当前名单或**追加**到后面。
+班级页「导入名单」→ 系统文件选择器 → 支持 `.xlsx`、`.csv`、`.txt`（`.xlsm` 也按 xlsx 读；`.xls` 会提示先在 Excel 里另存为 `.xlsx` 或 `.csv`）。读取后弹出预览（前 4 行）并选择**覆盖**当前名单或**追加**到后面。
 
 第一行可以是表头，也可以没有。表头关键词（大小写、空格不敏感）：
 
@@ -103,18 +117,20 @@ xlsx 解析范围：只读第一个工作表，支持共享字符串与内联字
 
 ```json
 {
-  "version": 1,
+  "version": 2,
   "activeAdminId": "…",
   "admins":   [{ "id": "…", "name": "李老师", "classIds": ["…"] }],
   "classes":  [{ "id": "…", "name": "三(2)班", "adminId": "…", "createdAt": 0,
-                 "students": [{ "seq": "1", "name": "陈嘉禾", "sno": "2024010101", "extra": "" }] }],
+                 "students": [{ "seq": "1", "name": "陈嘉禾", "sno": "2024010101", "extra": "", "py": "chén jiā hé" }] }],
   "sessions": [{ "id": "…", "classId": "…", "adminId": "…", "mode": "seq",
                  "startedAt": 0, "endedAt": 0, "rosterSize": 12,
                  "marks": [{ "i": 0, "s": 1, "t": 0 }] }]
 }
 ```
 
-`mode` 为 `seq`（顺序）/ `rand`（随机）；`marks` 里 `i` 是名单下标、`s` 是状态（1 到 / 2 缺 / 0 未点）、`t` 是打钩时间戳。应用无网络权限，数据不离开设备；清单里 `allowBackup=true`，因此可能随系统备份一起被带走。
+`mode` 为 `seq`（顺序）/ `rand`（随机）；`marks` 里 `i` 是名单下标、`s` 是状态（1 到 / 2 缺 / 0 未点）、`t` 是打钩时间戳。`py` 是姓名拼音，缺省为空串。
+
+版本与迁移：1.0 写的是 `"version": 1`，没有 `py` 字段。2.0 读到 version 1 时按 version 2 解析（缺字段一律当空串），随后给每个学生的 `py` 补算拼音，第一次启动完成迁移并立即回写 `tick.json`，之后不再重复。旧字段只增不改：`seq`/`name`/`sno`/`extra`、管理员、班级、点名记录全部原样保留，因此覆盖安装不丢数据。应用无网络权限，数据不离开设备；清单里 `allowBackup=true`，因此可能随系统备份一起被带走。
 
 ## 三、构建与测试
 
@@ -124,7 +140,7 @@ xlsx 解析范围：只读第一个工作表，支持共享字符串与内联字
 
 ```bash
 cd tick
-bash build.sh     # 产出 ../Tick-1.0.apk（工作区根目录，随附 Tick-1.0.apk.idsig）
+bash build.sh     # 产出 Tick-1.0.apk（以及 apksigner 生成的 Tick-1.0.apk.idsig）
 ```
 
 链路：`javac → aapt2 compile → aapt2 link → d8 → jar 追加 classes.dex → zipalign → apksigner sign`。签名用 `tick-release.jks`（首次运行自动生成，alias `tick`，口令 `tick123456`，RSA 2048 / 30 年，v1+v2 同时签名）。
@@ -137,37 +153,35 @@ bash build.sh     # 产出 ../Tick-1.0.apk（工作区根目录，随附 Tick-1.
 ### 3.2 测试与校验
 
 ```bash
-bash test.sh                  # 112 项断言，通过时退出码 0
+bash test.sh                  # 151 项断言，通过时退出码 0
 node tools/verify_apk.js      # 校验 APK 内容，通过时输出 APK VERIFY: OK
 ```
 
-`test.sh` 用桌面 JVM 直接跑 `Parse` 与 `Store`（`toolchain/lib/json-20240303.jar` 提供 org.json；android.jar 里的实现是抛 `Stub!` 的桩，所以 jar 必须排在 classpath 前面）。覆盖：表头 / 无表头、1/2/3/4 列、GBK 回退、去重、乱序表头、空文件、`.xls` 拒绝、真实 xlsx 解析、数字归一化、三个示例文件、粘贴文本（Tab / 换行 / 空格 / BOM / 空内容）、存储 JSON 往返、删除级联、10 班上限、400 条记录上限。
+`test.sh` 用桌面 JVM 直接跑 `Parse` 与 `Store`（`toolchain/lib/json-20240303.jar` 提供 org.json；android.jar 里的实现是抛 `Stub!` 的桩，所以 jar 必须排在 classpath 前面）。覆盖：表头 / 无表头、1/2/3/4 列、GBK 回退、去重、乱序表头、空文件、`.xls` 拒绝、真实 xlsx 解析、数字归一化、三个示例文件、存储 JSON 往返、删除级联、10 班上限、400 条记录上限，以及拼音部分：单字注音、姓氏多音字、复姓切分、非汉字跳过、`py` 字段往返、version 1 数据读入后迁移到 version 2。
 
-`verify_apk.js` 解析 APK 中央目录，检查 `AndroidManifest.xml` / `resources.arsc` / `classes.dex` 是否在、有无 `META-INF` v1 签名块，并在 `classes.dex` 里搜索关键字符串，确认新编译的代码真的进了包。
+`verify_apk.js` 解析 APK 中央目录，检查 `AndroidManifest.xml` / `resources.arsc` / `classes.dex` 是否在、有无 `META-INF` v1 签名块，并在 `classes.dex` 里搜索关键字符串，确认新编译的代码真的进了包；同时检查 `assets/pinyin.txt` 是否在包里。
 
 ### 3.3 目录结构
 
 ```
-<工作区>/Tick-1.0.apk      交付物：安装包（build.sh 直接写到这里）
-<工作区>/README.md         导航：文件分类与安装说明
-tick/                      源码工程
+tick/
   app/
     AndroidManifest.xml
     res/mipmap-*/ic_launcher.png
     src/com/tick/app/
-      Main.java        Activity 入口、页面栈、对话框、文件导入、提示音与振动（469 行）
-      Screens.java     首次设置 / 首页 / 班级 / 管理员 / 记录 / 单次记录（607 行）
-      RollScreen.java  点名页：顺序 + 随机、撤销、结束保存（445 行）
-      Model.java       Student / Klass / Admin / RollSession / Store + JSON 持久化（425 行）
+      Main.java        Activity 入口、页面栈、对话框、文件导入、拼音表加载与迁移、提示音与振动（478 行）
+      Screens.java     首次设置 / 首页 / 班级 / 管理员 / 记录 / 单次记录（613 行）
+      RollScreen.java  点名页：顺序 + 随机、撤销、结束保存（458 行）
+      Model.java       Student / Klass / Admin / RollSession / Store + JSON 持久化、v1→v2 迁移（469 行）
+      Py.java          汉字转拼音：姓氏多音字、复姓切分、姓名注音（170 行）
       Parse.java       xlsx / csv / txt 解析（417 行）
-      Ui.java          颜色、dp、圆角、MarkDot 与进度条动效（264 行）
+      Ui.java          颜色、dp、圆角、姓名注音 span、MarkDot 与进度条动效（282 行）
+    assets/pinyin.txt  26713 字的拼音表（第 1 行字符表、第 2 行对应带调音节）
   samples/             四个示例名单
   test/                桌面 JVM 测试源码（TickTest.java）
-  tools/               make_samples.js、make_icons.js、verify_apk.js
-  toolchain/           JDK 17、build-tools 35.0.1、android.jar、org.json（574 MB，必需）
-  cache/downloads/     原始下载的 zip（302 MB，可删，删了要重新下载）
-  build/               编译中间产物（可删，重新构建生成）
-  build.sh  test.sh  tick-release.jks  README.md
+  tools/               make_samples.js、make_icons.js、make_pinyin.js、verify_apk.js
+  toolchain/           JDK 17、build-tools 35.0.1、android.jar、org.json
+  build.sh  test.sh  README.md  Tick-1.0.apk  Tick-2.0.apk
 ```
 
 ## 四、边界
@@ -175,9 +189,9 @@ tick/                      源码工程
 ### 4.1 已知限制
 
 - 未在真机 / 模拟器上跑过界面（构建机无 Android 设备）：`Parse` / `Store` 有实测，UI 只做了编译与静态审查。
-- 剪贴板读取要求应用在前台（正常在应用内点「粘贴名单」即满足）；Android 12 起系统会在状态栏提示「已粘贴」。
 - `.xls`（BIFF）不支持；只读 xlsx 的第一个工作表；公式取缓存值。
 - 单个班级人数无硬上限，几百人时首次布局稍慢。
+- 拼音只取每个字的常用读音：姓氏（单 shàn、曾 zēng、解 xiè…）与常见复姓（万俟 mòqí、尉迟 yùchí、长孙 zhǎngsūn…）已按姓氏读音校正，名字内部的多音字（如「长」「重」「乐」）仍按常用读音标注，需要逐人改读音的功能没有做。英文名等非汉字姓名不加注。
 - 点名记录最多 400 条，超出丢弃最旧的；无导入 / 导出记录功能（数据在 `tick.json`，可自行取）。
 - 无密码、无权限区分：任何拿到手机的人都能切换管理员，设计上只用于区分班级归属。
 
@@ -190,9 +204,8 @@ tick/                      源码工程
 | 已经有同名管理员 | 管理员重名 | 换个名字 |
 | 至少保留一个管理员 | 删到最后一个 | 先建新的再删 |
 | 先导入名单再点名 | 班级名单为空 | 「导入名单」 |
-| 没读到学生 | 文件或粘贴内容解析后无有效行 | 检查列顺序与分隔符 |
+| 没读到学生 | 文件解析后无有效行 | 检查列顺序与分隔符 |
 | 导入失败 + 原因 | 解析异常（如 `.xls`、空表） | 按原因换格式 |
 | 班级已经不在了 | 导入过程中班级被删 | 重新进入班级导入 |
-| 剪贴板里没有文字 | 剪贴板为空或只有图片 | 先复制名单文本 |
 | 还没点名，已退出 | 一次未打钩就结束 | 正常退出，不生成记录 |
 | 没有可撤销的 | 撤销栈为空 | — |

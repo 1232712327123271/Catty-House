@@ -18,15 +18,28 @@ class Student {
     String name = "";
     String sno = "";
     String extra = "";
+    /** Pinyin of the name, filled on import and by Store.migrate(). */
+    String py = "";
 
     Student() {
     }
 
     Student(String seq, String name, String sno, String extra) {
+        this(seq, name, sno, extra, null);
+    }
+
+    Student(String seq, String name, String sno, String extra, String py) {
         this.seq = seq == null ? "" : seq;
         this.name = name == null ? "" : name;
         this.sno = sno == null ? "" : sno;
         this.extra = extra == null ? "" : extra;
+        this.py = py == null ? "" : py;
+    }
+
+    /** Pinyin to show after the name; computed on demand for records saved by 1.x. */
+    String pyText() {
+        if (py.length() == 0) py = Py.display(name);
+        return py;
     }
 
     JSONObject json() {
@@ -36,13 +49,15 @@ class Student {
             o.put("name", name);
             o.put("sno", sno);
             o.put("extra", extra);
+            o.put("py", pyText());
         } catch (Exception e) {
         }
         return o;
     }
 
     static Student from(JSONObject o) {
-        return new Student(o.optString("seq"), o.optString("name"), o.optString("sno"), o.optString("extra"));
+        return new Student(o.optString("seq"), o.optString("name"), o.optString("sno"),
+                o.optString("extra"), o.optString("py"));
     }
 }
 
@@ -196,6 +211,8 @@ class RollSession {
 
 class Store {
     static final String FILE_NAME = "tick.json";
+    /** 1 = initial release, 2 = students carry pinyin. */
+    static final int VERSION = 2;
     static final int MAX_SESSIONS = 400;
 
     ArrayList<Admin> admins = new ArrayList<Admin>();
@@ -209,16 +226,43 @@ class Store {
     }
 
     static Store load(Context c) {
+        return load(new File(c.getFilesDir(), FILE_NAME));
+    }
+
+    /** Same as load(Context) without the Android dependency, so tests can use it. */
+    static Store load(File f) {
         Store s = new Store();
-        s.file = new File(c.getFilesDir(), FILE_NAME);
-        if (s.file.exists()) {
+        s.file = f;
+        if (f != null && f.exists()) {
             try {
-                String txt = readFile(s.file);
+                String txt = readFile(f);
                 s.parse(txt);
             } catch (Exception e) {
             }
         }
         return s;
+    }
+
+    /**
+     * Fills in pinyin for students saved by 1.x (and any record still missing it).
+     * Returns how many records were touched; call save() when it is not zero.
+     */
+    int migrate() {
+        int n = 0;
+        for (int i = 0; i < classes.size(); i++) {
+            Klass k = classes.get(i);
+            for (int j = 0; j < k.students.size(); j++) {
+                Student st = k.students.get(j);
+                if (st.py.length() == 0) {
+                    String p = Py.display(st.name);
+                    if (p.length() > 0) {
+                        st.py = p;
+                        n++;
+                    }
+                }
+            }
+        }
+        return n;
     }
 
     static String readFile(File f) throws Exception {
@@ -260,7 +304,7 @@ class Store {
     String dump() {
         JSONObject o = new JSONObject();
         try {
-            o.put("version", 1);
+            o.put("version", VERSION);
             o.put("activeAdminId", activeAdminId);
             JSONArray ja = new JSONArray();
             for (int i = 0; i < admins.size(); i++) ja.put(admins.get(i).json());

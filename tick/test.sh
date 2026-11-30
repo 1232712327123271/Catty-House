@@ -14,6 +14,7 @@ mkdir -p "$B/com/tick/app" "build/test-tmp"
 echo "== javac (tests)"
 "$JH/javac.exe" -encoding UTF-8 -nowarn -classpath "$AJAR;$JSON" -d "$B" \
   app/src/com/tick/app/Model.java \
+  app/src/com/tick/app/Py.java \
   app/src/com/tick/app/Parse.java \
   test/com/tick/app/TickTest.java
 

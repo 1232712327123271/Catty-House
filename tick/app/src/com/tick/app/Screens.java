@@ -297,23 +297,13 @@ class Screens {
         rp.bottomMargin = Ui.dp(m, 14);
         page.addView(row, rp);
 
-        TextView imp = Ui.ghost(m, "导入文件");
+        TextView imp = Ui.ghost(m, "导入名单");
         LinearLayout.LayoutParams ip = lp(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-        ip.rightMargin = Ui.dp(m, 8);
+        ip.rightMargin = Ui.dp(m, 10);
         row.addView(imp, ip);
         imp.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 m.pickFile(classId);
-            }
-        });
-
-        TextView paste = Ui.ghost(m, "粘贴名单");
-        LinearLayout.LayoutParams pp = lp(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-        pp.rightMargin = Ui.dp(m, 8);
-        row.addView(paste, pp);
-        paste.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                m.importFromClipboard(classId);
             }
         });
 
@@ -334,7 +324,7 @@ class Screens {
         page.addView(sc, lp(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         if (k.students.isEmpty()) {
-            list.addView(emptyBox(m, "名单是空的", "「导入文件」支持 .xlsx / .csv / .txt；把名单复制后点「粘贴名单」也行"));
+            list.addView(emptyBox(m, "名单是空的", "点「导入名单」，支持 .xlsx / .csv / .txt"));
         } else {
             for (int i = 0; i < k.students.size(); i++) {
                 list.addView(studentRow(m, k.students.get(i), i, i == k.students.size() - 1));
@@ -355,6 +345,9 @@ class Screens {
         LinearLayout col = new LinearLayout(m);
         col.setOrientation(LinearLayout.VERTICAL);
         TextView name = Ui.label(m, s.name, 15.5f, Ui.INK, false);
+        name.setText(Ui.annotate(m, s.name, s.pyText()));
+        name.setSingleLine(true);
+        name.setEllipsize(TextUtils.TruncateAt.END);
         col.addView(name);
         if (s.sno.length() > 0) {
             TextView sno = Ui.label(m, s.sno, 12f, Ui.SUB, false);
@@ -582,6 +575,9 @@ class Screens {
             TextView idx = Ui.label(m, st.seq.length() > 0 ? st.seq : String.valueOf(i + 1), 12.5f, Ui.SUB, false);
             row.addView(idx, lp(Ui.dp(m, 30), LinearLayout.LayoutParams.WRAP_CONTENT));
             TextView name = Ui.label(m, st.name, 15.5f, Ui.INK, false);
+            name.setText(Ui.annotate(m, st.name, st.pyText()));
+            name.setSingleLine(true);
+            name.setEllipsize(TextUtils.TruncateAt.END);
             row.addView(name, lp(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             int stt = status[i];
             TextView tag = Ui.label(m, stt == 1 ? "到" : (stt == 2 ? "缺" : "未点"), 12.5f,

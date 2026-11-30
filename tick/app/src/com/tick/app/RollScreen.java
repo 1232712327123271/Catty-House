@@ -32,6 +32,7 @@ class RollScreen {
     private TextView modeChip;
     private TextView randName;
     private TextView randSno;
+    private TextView randPy;
     private TextView randHint;
     private TextView bigYes;
     private TextView bigNo;
@@ -101,10 +102,14 @@ class RollScreen {
         randName = Ui.label(m, "—", 36f, Ui.INK, true);
         randName.setTypeface(Ui.black());
         randName.setGravity(Gravity.CENTER);
+        randPy = Ui.label(m, "", 15f, Ui.SUB, false);
+        randPy.setGravity(Gravity.CENTER);
+        randPy.setPadding(0, Ui.dp(m, 6), 0, 0);
         randSno = Ui.label(m, "", 13f, Ui.SUB, false);
         randSno.setGravity(Gravity.CENTER);
         randSno.setPadding(0, Ui.dp(m, 8), 0, 0);
         rand.addView(randName);
+        rand.addView(randPy);
         rand.addView(randSno);
         randHint = Ui.label(m, "", 12f, Ui.SUB, false);
         randHint.setGravity(Gravity.CENTER);
@@ -217,6 +222,9 @@ class RollScreen {
             LinearLayout col = new LinearLayout(m);
             col.setOrientation(LinearLayout.VERTICAL);
             TextView name = Ui.label(m, s.name, 16f, Ui.INK, true);
+            name.setText(Ui.annotate(m, s.name, s.pyText()));
+            name.setSingleLine(true);
+            name.setEllipsize(TextUtils.TruncateAt.END);
             col.addView(name);
             if (s.sno.length() > 0) {
                 TextView sno = Ui.label(m, s.sno, 11.5f, Ui.SUB, false);
@@ -350,6 +358,7 @@ class RollScreen {
         if (pool.isEmpty()) {
             current = -1;
             randName.setText("全部点完");
+            randPy.setText("");
             randSno.setText("");
             return;
         }
@@ -363,18 +372,22 @@ class RollScreen {
                 if (el < dur) {
                     int r = (int) (Math.random() * n);
                     randName.setText(k.students.get(r).name);
+                    randPy.setText(k.students.get(r).pyText());
                     randSno.setText(k.students.get(r).sno);
                     randName.postDelayed(this, 45);
                     return;
                 }
                 current = pick;
                 randName.setText(k.students.get(pick).name);
+                randPy.setText(k.students.get(pick).pyText());
                 randSno.setText(k.students.get(pick).sno);
                 randName.setAlpha(0f);
                 randName.setScaleX(0.82f);
                 randName.setScaleY(0.82f);
+                randPy.setAlpha(0f);
                 randName.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(230)
                         .setInterpolator(new OvershootInterpolator(1.2f)).start();
+                randPy.animate().alpha(1f).setDuration(230).start();
             }
         };
         step.run();

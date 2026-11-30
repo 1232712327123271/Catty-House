@@ -9,7 +9,9 @@ BT="./toolchain/bt/android-15"
 AJAR="toolchain/plat/android-35/android.jar"
 B="build"
 KS="tick-release.jks"
-OUT="../Tick-1.0.apk"   # 交付物放工作区根目录，方便直接拷到手机
+VER_CODE=2
+VER_NAME="2.0"
+OUT="../Tick-2.0.apk"
 
 rm -rf "$B"
 mkdir -p "$B/classes/com/tick/app" "$B/dex" "$B/gen"
@@ -23,8 +25,8 @@ echo "== aapt2 compile"
 
 echo "== aapt2 link"
 "$BT/aapt2.exe" link -o "$B/base.apk" -I "$AJAR" --manifest app/AndroidManifest.xml \
-  --min-sdk-version 24 --target-sdk-version 34 --version-code 1 --version-name 1.0 \
-  --java "$B/gen" "$B/res.zip"
+  --min-sdk-version 24 --target-sdk-version 34 --version-code "$VER_CODE" --version-name "$VER_NAME" \
+  -A app/assets --java "$B/gen" "$B/res.zip"
 
 echo "== d8"
 "$JH/java.exe" -cp "$BT/lib/d8.jar" com.android.tools.r8.D8 --release --min-api 24 \

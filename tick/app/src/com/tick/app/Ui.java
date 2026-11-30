@@ -12,6 +12,10 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -81,6 +85,20 @@ class Ui {
         if (med) t.setTypeface(medium());
         t.setIncludeFontPadding(false);
         return t;
+    }
+
+    /**
+     * Student name with its pinyin trailing in smaller gray type, e.g.
+     * "陈嘉禾   Chén Jiāhé". Names without pinyin are returned unchanged.
+     */
+    static CharSequence annotate(Context c, String name, String py) {
+        if (py == null || py.length() == 0) return name;
+        SpannableStringBuilder sb = new SpannableStringBuilder(name);
+        int start = sb.length();
+        sb.append("  ").append(py);
+        sb.setSpan(new RelativeSizeSpan(0.72f), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.setSpan(new ForegroundColorSpan(SUB), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return sb;
     }
 
     static TextView pill(Context c, String text, int bgColor, int fgColor) {

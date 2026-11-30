@@ -62,8 +62,9 @@ public class TickTest {
         parseTests();
         xlsxTests();
         sampleFileTests();
-        pasteTests();
         storeTests();
+        pinyinTests();
+        migrateTests();
 
         System.out.println();
         System.out.println("RESULT  pass=" + pass + " fail=" + fail);
@@ -210,55 +211,6 @@ public class TickTest {
         eq("tabbed sno", at(tabbed, 2).sno, "2024010103");
     }
 
-    static void pasteTests() throws Exception {
-        // 固定列序：序号 姓名 学号 信息，首行表头跳过
-        ArrayList<Student> a = Parse.parsePaste("序号\t姓名\t学号\t信息\n1\t陈嘉禾\t2024010101\t班长\n2\t李沐\t2024010102\t");
-        eq("paste body count", a.size(), 2);
-        eq("paste seq", at(a, 0).seq, "1");
-        eq("paste name", at(a, 0).name, "陈嘉禾");
-        eq("paste sno", at(a, 0).sno, "2024010101");
-        eq("paste extra", at(a, 0).extra, "班长");
-        eq("paste empty extra", at(a, 1).extra, "");
-
-        // 三列：信息留空
-        ArrayList<Student> b = Parse.parsePaste("3,王五,2024010103\n4,赵六,2024010104");
-        eq("paste 3col count", b.size(), 2);
-        eq("paste 3col name", at(b, 0).name, "王五");
-        eq("paste 3col extra", at(b, 0).extra, "");
-
-        // 单列：只当姓名，序号补齐
-        ArrayList<Student> c = Parse.parsePaste("张三\n\n李四");
-        eq("paste single count", c.size(), 2);
-        eq("paste single name", at(c, 1).name, "李四");
-        eq("paste single seq", at(c, 1).seq, "2");
-
-        // 序号空着：自动补
-        ArrayList<Student> d = Parse.parsePaste("\t钱七\t2024010105");
-        eq("paste auto seq", at(d, 0).seq, "1");
-        eq("paste auto name", at(d, 0).name, "钱七");
-
-        // 表头变体也跳过
-        ArrayList<Student> e = Parse.parsePaste("no\tname\t学号\n1\t孙八\t2024010106");
-        eq("paste en header count", e.size(), 1);
-        eq("paste en header name", at(e, 0).name, "孙八");
-
-        // 没有姓名的一行被丢掉
-        ArrayList<Student> f = Parse.parsePaste("1\t\t2024010107\n2\t周九\t2024010108");
-        eq("paste blank name skipped", f.size(), 1);
-        eq("paste blank name kept", at(f, 0).name, "周九");
-
-        boolean threw = false;
-        String msg = "";
-        try {
-            Parse.parsePaste("   \n\n  ");
-        } catch (Exception ex) {
-            threw = true;
-            msg = String.valueOf(ex.getMessage());
-        }
-        ok("paste blank throws", threw, "blank text");
-        ok("paste blank message", msg.indexOf("剪贴板") >= 0, msg);
-    }
-
     // ---------------- Store ----------------
 
     static void storeTests() throws Exception {
@@ -371,5 +323,96 @@ public class TickTest {
         }
         eq("session history cap", many.sessions.size(), Store.MAX_SESSIONS);
         eq("cap keeps newest", many.lastOf(mk.id).startedAt, 1000L + 404);
+    }
+
+    // ---------------- pinyin ----------------
+
+    static void pinyinTests() throws Exception {
+        File t = new File("app/assets/pinyin.txt");
+        ok("py/table exists", t.exists(), t.getAbsolutePath());
+        Py.load(t);
+        ok("py/table loaded", Py.ready() && Py.size() > 20000, "size=" + Py.size());
+
+        eq("py/three chars", Py.display("陈嘉禾"), "Chén Jiāhé");
+        eq("py/two chars", Py.display("张三"), "Zhāng Sān");
+        eq("py/three-char given", Py.display("李静怡"), "Lǐ Jìngyí");
+        eq("py/neutral tone char", Py.display("乐正子"), "Yuèzhèng Zǐ");
+        eq("py/surname shan", Py.display("单田芳"), "Shàn Tiánfāng");
+        eq("py/surname zeng", Py.display("曾小贤"), "Zēng Xiǎoxián");
+        eq("py/surname xie", Py.display("解缙"), "Xiè Jìn");
+        eq("py/surname qiu", Py.display("仇英"), "Qiú Yīng");
+        eq("py/surname ou", Py.display("区伯"), "Ōu Bó");
+        eq("py/surname zha", Py.display("查良镛"), "Zhā Liángyōng");
+        eq("py/surname piao", Py.display("朴树"), "Piáo Shù");
+        eq("py/surname hua", Py.display("华罗庚"), "Huà Luógēng");
+        eq("py/compound ouyang", Py.display("欧阳修"), "Ōuyáng Xiū");
+        eq("py/compound sima", Py.display("司马懿"), "Sīmǎ Yì");
+        eq("py/compound zhu ge", Py.display("诸葛孔明"), "Zhūgé Kǒngmíng");
+        eq("py/compound moqi", Py.display("万俟明"), "Mòqí Míng");
+        eq("py/compound yuchi", Py.display("尉迟恭"), "Yùchí Gōng");
+        eq("py/compound zhangsun", Py.display("长孙无忌"), "Zhǎngsūn Wújì");
+        eq("py/single char", Py.display("陈"), "Chén");
+        eq("py/latin name skipped", Py.display("Amy"), "");
+        eq("py/blank name skipped", Py.display("   "), "");
+        eq("py/flat form", Py.flat("陈嘉禾"), "chenjiahe");
+        eq("py/flat compound", Py.flat("欧阳修"), "ouyangxiu");
+
+        Student st = new Student("1", "陈嘉禾", "2024001", "");
+        eq("py/student pyText", st.pyText(), "Chén Jiāhé");
+        ok("py/student json carries py", st.json().toString().contains("\"py\":\"Chén Jiāhé\""), st.json().toString());
+        Student unnamed = new Student("2", "Amy", "", "");
+        eq("py/student latin pyText", unnamed.pyText(), "");
+    }
+
+    // ---------------- 1.x -> 2.0 migration ----------------
+
+    static void migrateTests() throws Exception {
+        String v1 = "{\"version\":1,\"activeAdminId\":\"a1\","
+                + "\"admins\":[{\"id\":\"a1\",\"name\":\"王老师\",\"classIds\":[\"c1\"]}],"
+                + "\"classes\":[{\"id\":\"c1\",\"name\":\"三(1)班\",\"adminId\":\"a1\",\"createdAt\":1000,"
+                + "\"students\":[{\"seq\":\"1\",\"name\":\"陈嘉禾\",\"sno\":\"2024001\",\"extra\":\"班长\"},"
+                + "{\"seq\":\"2\",\"name\":\"欧阳修\",\"sno\":\"2024002\",\"extra\":\"\"}]}],"
+                + "\"sessions\":[{\"id\":\"s1\",\"classId\":\"c1\",\"adminId\":\"a1\",\"mode\":\"rand\","
+                + "\"startedAt\":2000,\"endedAt\":3000,\"rosterSize\":2,"
+                + "\"marks\":[{\"i\":0,\"s\":1,\"t\":2100},{\"i\":1,\"s\":2,\"t\":2200}]}]}";
+        File f = write("v1.json", v1);
+        Store s = Store.load(f);
+        eq("upgrade/admins kept", s.admins.size(), 1);
+        eq("upgrade/admin name kept", s.admin("a1").name, "王老师");
+        eq("upgrade/classes kept", s.classes.size(), 1);
+        eq("upgrade/active admin kept", s.activeAdminId, "a1");
+        eq("upgrade/students kept", s.klass("c1").students.size(), 2);
+        eq("upgrade/seq kept", s.klass("c1").students.get(0).seq, "1");
+        eq("upgrade/sno kept", s.klass("c1").students.get(1).sno, "2024002");
+        eq("upgrade/extra kept", s.klass("c1").students.get(0).extra, "班长");
+        eq("upgrade/sessions kept", s.sessions.size(), 1);
+        eq("upgrade/mode kept", s.session("s1").mode, "rand");
+        eq("upgrade/startedAt kept", s.session("s1").startedAt, 2000L);
+        eq("upgrade/marks kept", s.session("s1").marks.size(), 2);
+        eq("upgrade/mark state kept", s.session("s1").marks.get(0).st, 1);
+        eq("upgrade/mark time kept", s.session("s1").marks.get(1).at, 2200L);
+        eq("upgrade/py empty before migrate", s.klass("c1").students.get(0).py, "");
+        eq("upgrade/migrate count", s.migrate(), 2);
+        eq("upgrade/py filled", s.klass("c1").students.get(0).py, "Chén Jiāhé");
+        eq("upgrade/py compound filled", s.klass("c1").students.get(1).py, "Ōuyáng Xiū");
+        eq("upgrade/migrate idempotent", s.migrate(), 0);
+
+        s.save();
+        String again = Store.readFile(f);
+        ok("upgrade/saved as version 2", again.contains("\"version\":2"), again.substring(0, Math.min(80, again.length())));
+        ok("upgrade/saved with py", again.contains("\"py\":\"Chén Jiāhé\""), "no py in saved json");
+
+        Store back = Store.load(f);
+        eq("upgrade/reload py", back.klass("c1").students.get(0).py, "Chén Jiāhé");
+        eq("upgrade/reload students", back.klass("c1").students.size(), 2);
+        eq("upgrade/reload marks", back.session("s1").marks.size(), 2);
+        eq("upgrade/reload mark time", back.session("s1").marks.get(1).at, 2200L);
+        eq("upgrade/second migrate", back.migrate(), 0);
+
+        // a second, independent file must be untouched by the first one
+        File g = write("v2.json", "{\"version\":2,\"activeAdminId\":\"\",\"admins\":[],\"classes\":[],\"sessions\":[]}");
+        Store empty = Store.load(g);
+        eq("upgrade/empty store", empty.classes.size(), 0);
+        eq("upgrade/empty migrate", empty.migrate(), 0);
     }
 }

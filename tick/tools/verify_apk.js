@@ -1,11 +1,11 @@
 // Checks the packaged APK: entry list, dex/arsc/manifest presence, signature files,
 // and whether the freshly compiled Java strings really made it into classes.dex.
-// Usage: node tools/verify_apk.js [path]   (default: ../Tick-1.0.apk)
+// Usage: node tools/verify_apk.js [path]
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const apk = process.argv[2] || '../Tick-1.0.apk';
+const apk = process.argv[2] || 'Tick-2.0.apk';
 const buf = fs.readFileSync(apk);
 
 function findEocd(b) {
@@ -48,7 +48,7 @@ function readEntry(e) {
 }
 
 const byName = new Map(entries.map((e) => [e.name, e]));
-const required = ['AndroidManifest.xml', 'resources.arsc', 'classes.dex'];
+const required = ['AndroidManifest.xml', 'resources.arsc', 'classes.dex', 'assets/pinyin.txt'];
 let bad = 0;
 for (const r of required) {
   const has = byName.has(r);
@@ -66,13 +66,13 @@ console.log('resource entries: ' + entries.filter((e) => e.name.startsWith('res/
 const dex = readEntry(byName.get('classes.dex'));
 console.log('classes.dex: ' + dex.length + ' bytes');
 const probes = [
+  ['pinyin asset path', 'pinyin.txt'],
+  ['pinyin surname fix', 'shàn'],
   ['random mode label', '随机'],
   ['empty-roll exit toast', '还没点名，已退出'],
   ['storage file name', 'tick.json'],
   ['xls guidance', '另存为'],
   ['class cap toast', '个班级了'],
-  ['paste import label', '粘贴名单'],
-  ['empty clipboard toast', '剪贴板里没有文字'],
 ];
 for (const [label, s] of probes) {
   const hit = dex.includes(Buffer.from(s, 'utf8'));

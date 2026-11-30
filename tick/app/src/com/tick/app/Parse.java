@@ -219,46 +219,6 @@ class Parse {
         byte[] b = readAll(f);
         String s = decode(b);
         if (s.length() > 0 && s.charAt(0) == '\ufeff') s = s.substring(1);
-        ArrayList<ArrayList<String>> grid = toGrid(s);
-        if (grid.isEmpty()) throw new Exception("文件里没有可读的行");
-        return toStudents(grid);
-    }
-
-    /** 剪贴板文本：固定列序「序号 姓名 学号 [信息]」，不做列推测。 */
-    static ArrayList<Student> parsePaste(String text) throws Exception {
-        if (text == null || text.trim().length() == 0) throw new Exception("剪贴板里没有文字");
-        String s = text;
-        if (s.charAt(0) == '\ufeff') s = s.substring(1);
-        String[] lines = s.split("\r\n|\n|\r");
-        ArrayList<Student> out = new ArrayList<Student>();
-        boolean first = true;
-        for (int i = 0; i < lines.length; i++) {
-            String line = lines[i];
-            if (line.trim().length() == 0) continue;
-            ArrayList<String> c = splitLine(line);
-            String seq = "", name, sno = "", extra = "";
-            if (c.size() == 1) {
-                name = at(c, 0);
-            } else {
-                seq = at(c, 0);
-                name = at(c, 1);
-                sno = at(c, 2);
-                extra = at(c, 3);
-            }
-            if (first) {
-                first = false;
-                String n = norm(name), q = norm(seq);
-                if (n.equals("姓名") || n.equals("名字") || q.equals("序号") || q.equals("no") || q.equals("no.")) continue;
-            }
-            if (name.length() == 0) continue;
-            if (seq.length() == 0) seq = String.valueOf(out.size() + 1);
-            out.add(new Student(seq, name, sno, extra));
-        }
-        if (out.isEmpty()) throw new Exception("没有可读的行");
-        return out;
-    }
-
-    static ArrayList<ArrayList<String>> toGrid(String s) {
         String[] lines = s.split("\r\n|\n|\r");
         ArrayList<ArrayList<String>> grid = new ArrayList<ArrayList<String>>();
         for (int i = 0; i < lines.length; i++) {
@@ -266,7 +226,8 @@ class Parse {
             if (line.trim().length() == 0) continue;
             grid.add(splitLine(line));
         }
-        return grid;
+        if (grid.isEmpty()) throw new Exception("文件里没有可读的行");
+        return toStudents(grid);
     }
 
     static byte[] readAll(File f) throws Exception {

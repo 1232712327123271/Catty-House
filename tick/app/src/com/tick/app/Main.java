@@ -2,8 +2,6 @@ package com.tick.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -44,7 +42,12 @@ public class Main extends Activity {
 
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        try {
+            Py.load(getAssets().open("pinyin.txt"));
+        } catch (Exception e) {
+        }
         store = Store.load(this);
+        if (store.migrate() > 0) store.save();
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         getWindow().setStatusBarColor(Ui.BG);
         getWindow().setNavigationBarColor(Ui.BG);
@@ -250,13 +253,12 @@ public class Main extends Activity {
     public void classMenu(final String id) {
         final Klass k = store.klass(id);
         if (k == null) return;
-        String[] items = new String[]{"重命名", "点名记录", "导入文件", "粘贴导入", "删除班级"};
+        String[] items = new String[]{"重命名", "点名记录", "导入名单", "删除班级"};
         dlg().setItems(items, new DialogInterface.OnClickListener() {
             public void onClick(DialogInterface d, int which) {
                 if (which == 0) renameClassDialog(id);
                 else if (which == 1) openHistory(id);
                 else if (which == 2) pickFile(id);
-                else if (which == 3) importFromClipboard(id);
                 else confirmDeleteClass(id);
             }
         }).show();
@@ -309,35 +311,6 @@ public class Main extends Activity {
             startActivityForResult(i, REQ_IMPORT);
         } catch (Exception e) {
             toast("这台设备没有文件选择器");
-        }
-    }
-
-    /** 直接粘贴名单：剪贴板里的文字按「序号 姓名 学号 信息」同一套规则解析。 */
-    public void importFromClipboard(final String classId) {
-        importTarget = classId;
-        String text = clipboardText();
-        if (text == null || text.trim().length() == 0) {
-            toast("剪贴板里没有文字");
-            return;
-        }
-        toast("正在读剪贴板");
-        try {
-            onParsed(Parse.parsePaste(text), null);
-        } catch (Exception e) {
-            onParsed(null, e);
-        }
-    }
-
-    private String clipboardText() {
-        try {
-            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            if (cm == null || !cm.hasPrimaryClip()) return null;
-            ClipData cd = cm.getPrimaryClip();
-            if (cd == null || cd.getItemCount() == 0) return null;
-            CharSequence cs = cd.getItemAt(0).coerceToText(this);
-            return cs == null ? null : cs.toString();
-        } catch (Exception e) {
-            return null;
         }
     }
 
@@ -414,7 +387,7 @@ public class Main extends Activity {
         }
         if (list == null || list.isEmpty()) {
             dlg().setTitle("没读到学生")
-                    .setMessage("检查内容：第 1 列序号、第 2 列姓名、第 3 列学号，第 4 列信息（可选）。也可以把名单复制后点「粘贴名单」。")
+                    .setMessage("检查文件：第 1 列序号、第 2 列姓名、第 3 列学号，第 4 列信息（可选）。")
                     .setPositiveButton("好", null).show();
             return;
         }
@@ -422,7 +395,9 @@ public class Main extends Activity {
         int show = Math.min(4, list.size());
         for (int i = 0; i < show; i++) {
             Student s = list.get(i);
-            sb.append(s.seq).append("  ").append(s.name).append("  ").append(s.sno);
+            sb.append(s.seq).append("  ").append(s.name);
+            if (s.pyText().length() > 0) sb.append("  ").append(s.pyText());
+            sb.append("  ").append(s.sno);
             if (s.extra.length() > 0) sb.append("  ").append(s.extra);
             sb.append("\n");
         }
@@ -455,6 +430,7 @@ public class Main extends Activity {
             for (int i = 0; i < list.size(); i++) {
                 Student s = list.get(i);
                 if (s.seq.length() == 0) s.seq = String.valueOf(i + 1);
+                s.py = Py.display(s.name);
                 k.students.add(s);
             }
         } else {
@@ -462,6 +438,7 @@ public class Main extends Activity {
             for (int i = 0; i < list.size(); i++) {
                 Student s = list.get(i);
                 if (s.seq.length() == 0) s.seq = String.valueOf(base + i + 1);
+                s.py = Py.display(s.name);
                 k.students.add(s);
             }
         }

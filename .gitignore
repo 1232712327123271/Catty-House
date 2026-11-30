@@ -4,7 +4,7 @@
 /tick/build/
 
 # 本机构建产物
-/Tick-1.0.apk.idsig
+/Tick-2.0.apk.idsig
 /tick/*.idsig
 
 # 签名私钥：build.sh 首次运行会自动生成一个新的
