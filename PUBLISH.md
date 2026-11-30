@@ -7,6 +7,8 @@ Tick 的公开仓库与安装包，全部信息可逐项复核。
 | 项目 | 地址 |
 | --- | --- |
 | 仓库（public） | https://github.com/1232712327123271/Catty-House |
+| Release v2.0 | https://github.com/1232712327123271/Catty-House/releases/tag/v2.0 |
+| 2.0 直接下载 | https://github.com/1232712327123271/Catty-House/releases/download/v2.0/Tick-2.0.apk |
 | 2.0 安装包（仓库内） | https://github.com/1232712327123271/Catty-House/raw/main/Tick-2.0.apk |
 | Release v1.0 | https://github.com/1232712327123271/Catty-House/releases/tag/v1.0 |
 | v1.0 直接下载 | https://github.com/1232712327123271/Catty-House/releases/download/v1.0/Tick-1.0.apk |
@@ -49,6 +51,9 @@ Tick 的公开仓库与安装包，全部信息可逐项复核。
 1. 以工作区源码为准整体覆盖 `tick/`（`app/`、`test/`、`tools/`、`samples/`、`build.sh`、`test.sh`、`README.md`），新增 `tick/app/assets/pinyin.txt` 与 `tick/app/src/com/tick/app/Py.java`。
 2. `tick/build.sh` 仅改一处适配仓库布局：`OUT="../Tick-2.0.apk"`；版本号 `VER_CODE=2`、`VER_NAME="2.0"`，`aapt2 link` 带 `-A app/assets` 把拼音表打进包。
 3. 仓库根删除 `Tick-1.0.apk`，新增 `Tick-2.0.apk`。
+4. `git push` 到 `main`：`5ca87cc..41199c4`，提交 `41199c4`。
+5. `POST /repos/.../releases` 创建 `v2.0`（id 463551911，指向 `main`）。
+6. `POST uploads.github.com/.../assets?name=Tick-2.0.apk` 上传，返回 `state=uploaded`、`size=156518`、`digest=sha256:c12ec6771e362e214fdd45f49f52252ae244f0584a6786c304243e0063f4dc38`，与本地一致。
 
 ## 四、复现与复核
 

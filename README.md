@@ -59,6 +59,8 @@ node tools/verify_apk.js       # 校验 APK 内容，输出 APK VERIFY: OK
 | 项目 | 地址 |
 | --- | --- |
 | 仓库（public） | https://github.com/1232712327123271/Catty-House |
+| Release v2.0（含 APK） | https://github.com/1232712327123271/Catty-House/releases/tag/v2.0 |
+| 2.0 直接下载 | https://github.com/1232712327123271/Catty-House/releases/download/v2.0/Tick-2.0.apk |
 | 2.0 安装包（仓库内） | https://github.com/1232712327123271/Catty-House/raw/main/Tick-2.0.apk |
 | Release v1.0（含 1.0 APK） | https://github.com/1232712327123271/Catty-House/releases/tag/v1.0 |
 
